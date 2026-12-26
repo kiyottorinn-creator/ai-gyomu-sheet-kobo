@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>業務シート工房 — 「この表、作れる？」に出す道具</title>
+<meta name="description" content="メモ1枚から、関数と入力規則と色分けが入ったExcelの業務シートを作るための依頼文ビルダーと検算。作例5本のダウンロードつき。">
+<style>
+:root{--g:#2e7d62;--g2:#1f5a46;--bg:#f7f8f7;--ink:#1d2321;--sub:#5d6b66;--line:#dfe5e2;--red:#c62828;--amber:#b36a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.8}
+header{background:linear-gradient(135deg,var(--g2),var(--g));color:#fff;padding:30px 18px 26px}
+header h1{margin:0 0 6px;font-size:22px;letter-spacing:.02em}
+header p{margin:0;font-size:13px;opacity:.92}
+main{max-width:860px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+h2 .n{background:var(--g);color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}
+.lead{font-size:13px;color:var(--sub);margin:0 0 14px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+input[type=text],textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:#fff}
+textarea{min-height:92px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>div{flex:1 1 180px}
+button{background:var(--g);color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;margin-top:14px}
+button.sub{background:#fff;color:var(--g);border:1px solid var(--g);padding:8px 14px;font-size:13px}
+pre{background:#11211c;color:#e8f5ef;padding:14px;border-radius:9px;overflow:auto;font-size:12.5px;white-space:pre-wrap;word-break:break-word;line-height:1.7}
+.meta{font-size:12px;color:var(--sub);margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+th{background:#eef3f1;font-weight:700}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.warn td{background:#ffe9e9}
+tr.amber td{background:#fff6da}
+.ok{color:var(--g);font-weight:700}
+.ng{color:var(--red);font-weight:700}
+.chk{border:1px solid var(--line);border-radius:9px;padding:12px;margin-top:12px;font-size:13.5px}
+.chk li{margin:3px 0}
+ul.files{list-style:none;padding:0;margin:10px 0 0}
+ul.files li{border-bottom:1px solid var(--line);padding:9px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+ul.files a{color:var(--g2);font-weight:700;text-decoration:none}
+ul.files span{font-size:12px;color:var(--sub)}
+footer{text-align:center;font-size:12px;color:var(--sub);padding:28px 16px 40px}
+.note{background:#fff8e8;border-left:4px solid var(--amber);padding:11px 13px;border-radius:0 8px 8px 0;font-size:13px;margin:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>業務シート工房</h1>
+  <p>「この表、作れる？」と言われたときに、関数と入力規則と色分けが入ったExcelを出すための道具です。登録もログインも要りません。</p>
+</header>
+<main>
+
+<section>
+  <h2><span class="n">1</span>どんな表を頼まれたか</h2>
+  <p class="lead">ここを埋めると、下にAIへの依頼文が出ます。そのまま貼って使えます。</p>
+  <div class="row">
+    <div><label>表の名前</label><input type="text" id="f_name" value="在庫管理表" placeholder="例: 在庫管理表"></div>
+    <div><label>誰が毎日さわるか</label><input type="text" id="f_who" value="倉庫の担当者" placeholder="例: 倉庫の担当者"></div>
+  </div>
+  <label>人が入れる項目（1行に1つ）</label>
+  <textarea id="f_in">商品コード
+商品名
+現在庫
+発注点
+仕入先</textarea>
+  <label>表に出してほしい判定・合計（1行に1つ）</label>
+  <textarea id="f_out">現在庫が発注点以下なら「発注」と出す
+足りない数を出す
+発注が要る商品の数を集計シートに出す</textarea>
+  <div class="row">
+    <div><label>行数の目安</label><input type="text" id="f_rows" value="300"></div>
+    <div><label>開く道具</label><select id="f_app"><option>Excel</option><option>Googleスプレッドシート</option><option>Numbers</option><option>どれで開くか分からない</option></select></div>
+  </div>
+  <button onclick="build()">依頼文を作る</button>
+  <pre id="out">ここに出ます</pre>
+  <div class="meta" id="outmeta"></div>
+  <button class="sub" onclick="copyOut()">依頼文をコピー</button>
+</section>
+
+<section>
+  <h2><span class="n">2</span>できた表を検算する</h2>
+  <p class="lead">AIが返した表の定義（JSON）を貼ると、抜けている所をその場で数えます。緑なら出せる状態、赤なら直す所があります。</p>
+  <textarea id="chk_in" placeholder='{"file":"...","sheets":[{"name":"入力","columns":[...]}]}'></textarea>
+  <button onclick="verify()">検算する</button>
+  <div class="chk" id="chk_out">まだ検算していません。</div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>同じ作り方で出した作例5本</h2>
+  <p class="lead">下の5本は、1番の依頼文と同じ形の定義から機械で書き出したものです。開くと関数が入っています。押すとダウンロードされます。</p>
+  <ul class="files">
+    <li><a href="files/01_在庫管理表.xlsx">01 在庫管理表</a><span>発注が要る行が赤くなる / 3シート</span></li>
+    <li><a href="files/02_シフト表.xlsx">02 シフト表</a><span>人が足りないコマが赤くなる / 3シート</span></li>
+    <li><a href="files/03_顧客台帳.xlsx">03 顧客台帳</a><span>90日連絡していない相手が赤くなる / 3シート</span></li>
+    <li><a href="files/04_月次売上集計.xlsx">04 月次売上集計</a><span>今月・前月・未入金が1枚に出る / 3シート</span></li>
+    <li><a href="files/05_作業時間と請求額.xlsx">05 作業時間と請求額</a><span>ならした時給が出る / 3シート</span></li>
+  </ul>
+  <div class="note">この5本は <b>Numbers（Mac標準の表計算）で実際に開いて、集計の数字を読み出して確かめています</b>。Microsoft Excel本体とGoogleスプレッドシートでは、まだ開いて確かめていません。</div>
+</section>
+
+<section>
+  <h2><span class="n">4</span>開く道具で答えが変わった数式</h2>
+  <p class="lead">同じファイルでも、開くアプリによって空になったり、違う単位で出たりしました。確かめた範囲で書きます。</p>
+  <table>
+    <tr><th>書いた数式</th><th>Numbersで開いた結果</th><th>直した形</th></tr>
+    <tr class="warn"><td>COUNTIF(A2:A63,"?*")<br><span style="font-size:11px;color:#777">日付の列を数える</span></td><td>0件。日付は文字ではないので1つも当たらない</td><td>COUNT(A2:A63)</td></tr>
+    <tr class="warn"><td>TODAY()-C2<br><span style="font-size:11px;color:#777">経過日数</span></td><td>691200。日数ではなく秒で出た</td><td>DATEDIF(C2,TODAY(),"D")</td></tr>
+    <tr class="warn"><td>DAYS(TODAY(),C2)</td><td>空。計算されない</td><td>DATEDIF(C2,TODAY(),"D")</td></tr>
+    <tr class="warn"><td>TEXT(A2,"yyyy-mm")<br><span style="font-size:11px;color:#777">年月を作る</span></td><td>空。書式の書き方が通らない</td><td>YEAR(A2)*100+MONTH(A2)</td></tr>
+    <tr class="amber"><td>日付を "2026-12-18" の文字で書き込む</td><td>文字のまま入り、日付の計算が全部こわれる</td><td>書き込む側で日付に直してから入れる</td></tr>
+  </table>
+  <div class="note">納品前に、<b>相手が開く道具で1回開いてください</b>。作った道具で合っていても、相手の道具で空になることがあります。</div>
+</section>
+
+</main>
+<footer>
+  業務シート工房 / 作: 佐藤大魔王（AI × 業務効率化）<br>
+  ここに置いてあるExcelは自由に使ってかまいません。中の取引先名・人名はすべて架空です。
+</footer>
+
+<script>
+function lines(id){return document.getElementById(id).value.split("\n").map(s=>s.trim()).filter(Boolean);}
+function build(){
+  const name=document.getElementById('f_name').value.trim()||'業務シート';
+  const who=document.getElementById('f_who').value.trim()||'担当者';
+  const rows=document.getElementById('f_rows').value.trim()||'200';
+  const app=document.getElementById('f_app').value;
+  const ins=lines('f_in'), outs=lines('f_out');
+  const t=[];
+  t.push('次の業務シートを、Excelファイルとして書き出す定義（JSON）にしてください。');
+  t.push('');
+  t.push('【表の名前】'+name);
+  t.push('【毎日さわる人】'+who);
+  t.push('【開く道具】'+app);
+  t.push('【行数】'+rows+'行');
+  t.push('');
+  t.push('【人が入れる列】');
+  ins.forEach((x,i)=>t.push('  '+(i+1)+'. '+x));
+  t.push('');
+  t.push('【機械が出す列・集計】');
+  outs.forEach((x,i)=>t.push('  '+(i+1)+'. '+x));
+  t.push('');
+  t.push('【守ってほしいこと】');
+  t.push('1. 人が入れる列と、数式で出す列を、はっきり分ける。数式の列は灰色の見出しにする。');
+  t.push('2. 数式は全行にあらかじめ入れる。空の行では "" を返して、見た目を汚さない。');
+  t.push('3. 日付の列は日付として書き込む。"2026-12-18" のような文字で入れない。');
+  t.push('4. 日付が入った行を数えるときは COUNTIF(範囲,"?*") を使わない。COUNT を使う。');
+  t.push('5. 経過日数は TODAY()-日付 ではなく DATEDIF(日付,TODAY(),"D") で出す。');
+  t.push('6. 年月でまとめるときは TEXT(日付,"yyyy-mm") ではなく YEAR(日付)*100+MONTH(日付) を使う。');
+  t.push('7. 数字の列には入力規則をつけて、文字が入らないようにする。');
+  t.push('8. 判定が出る行に条件付き書式で色をつける。直してほしい行は赤、気になる行は黄色。');
+  t.push('9. 「この表の使い方」シートを1枚つけ、人が入れる場所・機械が出す場所・納品前に目で見る箇所を書く。');
+  t.push('10. 集計シートを1枚つけ、'+who+'が朝いちばんに見る数字を上から並べる。');
+  t.push('');
+  t.push('まず定義（JSON）だけを出してください。コードはそのあとで頼みます。');
+  document.getElementById('out').textContent=t.join('\n');
+  const n=t.join('\n').length;
+  document.getElementById('outmeta').textContent='この依頼文は '+n+' 字です。人が入れる列 '+ins.length+' 個 / 出してほしい判定 '+outs.length+' 個。';
+}
+function copyOut(){
+  const v=document.getElementById('out').textContent;
+  navigator.clipboard.writeText(v).then(()=>{alert('コピーしました');},()=>{alert('コピーできませんでした。長押しで選んでください。');});
+}
+function verify(){
+  const box=document.getElementById('chk_out');
+  let spec;
+  try{ spec=JSON.parse(document.getElementById('chk_in').value); }
+  catch(e){ box.innerHTML='<span class="ng">読めませんでした。</span> JSONとして壊れています: '+e.message; return; }
+  const ng=[],ok=[];
+  const sheets=spec.sheets||[];
+  const input=sheets.find(s=>s.kind!=='summary');
+  const summary=sheets.find(s=>s.kind==='summary');
+  if(!spec.file) ng.push('ファイル名(file)がありません'); else ok.push('ファイル名: '+spec.file);
+  if(!input){ng.push('入力のシートがありません');}
+  else{
+    const cols=input.columns||[];
+    ok.push('列の数: '+cols.length);
+    const f=cols.filter(c=>c.type==='formula');
+    if(f.length===0) ng.push('数式の列が1つもありません（人が全部手で埋める表になっています）');
+    else ok.push('数式の列: '+f.length+'個');
+    const h=cols.filter(c=>c.type!=='formula');
+    if(h.length===0) ng.push('人が入れる列がありません');
+    const noKey=cols.filter(c=>!c.header||!c.key);
+    if(noKey.length) ng.push('見出し(header)か鍵(key)がない列が '+noKey.length+' 個あります');
+    const badDate=f.filter(c=>/TEXT\([^)]*yyyy-mm/.test(c.formula||''));
+    if(badDate.length) ng.push('TEXT(日付,"yyyy-mm") を使っている列が '+badDate.length+' 個あります。道具によって空になります');
+    const badDays=f.filter(c=>/\bDAYS\(/.test(c.formula||''));
+    if(badDays.length) ng.push('DAYS() を使っている列が '+badDays.length+' 個あります。DATEDIF に直してください');
+    const noBlank=f.filter(c=>!/IF\(/.test(c.formula||''));
+    if(noBlank.length) ng.push('空行で何も返さない数式が '+noBlank.length+' 個あります（表の下に0が並びます）');
+    if(!input.rows) ng.push('行数(rows)が書かれていません');
+    if(!(input.conditional||[]).length) ng.push('条件付き書式がありません（直す行が目で分かりません）');
+    else ok.push('条件付き書式: '+input.conditional.length+'個');
+    const dv=cols.filter(c=>c.list||['int','money','date'].includes(c.type));
+    ok.push('入力規則がつく列: '+dv.length+'個');
+  }
+  if(!summary) ng.push('集計のシートがありません');
+  else ok.push('集計の項目: '+((summary.items||[]).length)+'個');
+  if(!spec.readme) ng.push('「この表の使い方」(readme)がありません');
+  else{
+    if(!(spec.readme.check||[]).length) ng.push('納品前に目で見る箇所(check)が空です');
+    else ok.push('目で見る箇所: '+spec.readme.check.length+'個');
+  }
+  box.innerHTML = (ng.length? '<span class="ng">直す所が '+ng.length+' 件あります</span><ul><li>'+ng.join('</li><li>')+'</li></ul>' : '<span class="ok">出せる状態です</span>')
+    + '<ul style="color:#5d6b66">'+ok.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+}
+build();
+</script>
+</body>
+</html>
